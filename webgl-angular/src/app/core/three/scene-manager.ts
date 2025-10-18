@@ -1,23 +1,28 @@
 import * as THREE from 'three';
 import { LoaderService } from '../services/loader.service';
 import { MainScene } from './main-scene';
+import { InputService } from '../services/input.service';
+import { input } from '@angular/core';
 
 export class SceneManager {
-    private mainScene: MainScene;
-    private renderer: THREE.WebGLRenderer;
-    private scene: THREE.Scene;
-    private camera: THREE.PerspectiveCamera;
-    private animationFrameId?: number;
+  private mainScene: MainScene;
+  private renderer: THREE.WebGLRenderer;
+  private scene: THREE.Scene;
+  private camera: THREE.PerspectiveCamera;
+  private animationFrameId?: number;
 
-  constructor(private container: HTMLElement, loaderService: LoaderService) {
+  constructor(
+    private container: HTMLElement,
+    loaderService: LoaderService,
+    private inputService: InputService
+  ) {
     this.scene = new THREE.Scene();
-    this.mainScene = new MainScene(this.scene);
+    this.mainScene = new MainScene(this.scene, inputService);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setSize(container.clientWidth, container.clientHeight);
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(this.renderer.domElement);
-
     this.camera = new THREE.PerspectiveCamera(
       60,
       container.clientWidth / container.clientHeight,
@@ -25,15 +30,9 @@ export class SceneManager {
       1000
     );
     this.camera.position.z = 5;
+    this.addBaseLighting();
     this.renderer.setClearColor(0x000000);
     window.addEventListener('resize', () => this.onResize());
-
-    const manager = loaderService.getManager();
-    const texLoader = new THREE.TextureLoader(manager);
-    texLoader.load('assets/textures/test.jpg', (tex) => {
-      console.log('Texture loaded', tex);
-    });
-
   }
 
   private onResize() {
@@ -50,6 +49,18 @@ export class SceneManager {
       this.render();
     };
     animate();
+  }
+
+  //Metódos de iluminação
+  private addBaseLighting() {
+    // luz ambiente neutra (iluminação global)
+    const ambient = new THREE.AmbientLight(0xffffff, 0.5);
+    this.scene.add(ambient);
+
+    // luz direcional leve (simula fonte distante)
+    const directional = new THREE.DirectionalLight(0xffffff, 0.5);
+    directional.position.set(5, 10, 2);
+    this.scene.add(directional);
   }
 
   public stop() {
