@@ -9,6 +9,7 @@ export class MainScene {
   constructor(scene: THREE.Scene, private input: InputService) {
     this.scene = scene;
     this.createLayers();
+    this.createSuns();
     this.listenToMouse();
   }
 
@@ -17,13 +18,51 @@ export class MainScene {
       this.mousePos = pos;
     });
   }
+  private createSuns() {
+    const sunCount = 1; // número de sóis
+    const spread = 50;  // dispersão no espaço
+
+    for (let i = 0; i < sunCount; i++) {
+        const size = 3;
+        const geometry = new THREE.SphereGeometry(size, 64, 64);
+        const colorOptions = [0xffdd88, 0xffcc55, 0xffeeaa, 0xffbbaa];
+        const color = new THREE.Color(colorOptions[Math.floor(Math.random() * colorOptions.length)]);
+        
+        const material = new THREE.MeshBasicMaterial({
+            color,
+            transparent: false,
+            opacity: 0.9,
+        });
+        
+        const sun = new THREE.Mesh(geometry, material);
+        
+        if (i === 0) {
+            sun.position.set(0, 0, -10); // centralizado
+        } else {
+            sun.position.set(
+                (Math.random() - 0.5) * spread,
+                (Math.random() - 0.5) * spread,
+                (Math.random() - 0.5) * 20 - 10
+            );
+        }
+
+        // cria luz real emitida pelo sol
+        const intensity = i === 0 ? 3.5 : 1.5;
+        const light = new THREE.PointLight(color, intensity, 100);
+        light.position.copy(sun.position);
+
+
+        this.scene.add(sun);
+        this.scene.add(light);
+    }
+ }
 
   private createLayers() {
     const layerCount = 5;
 
     for (let i = 0; i < layerCount; i++) {
       const group = new THREE.Group();
-      const starCount = 300 + i * 400;
+      const starCount = 300 + i * 200;
       // Área de dispersão (quanto maior o índice, mais largo o campo)
       const spread = 20 + i * 15;
       // Geometria e posições
@@ -39,10 +78,10 @@ export class MainScene {
 
       const original = positions.slice();
       (geometry as any).userData = { originalPositions: original };
-      // Material base (sem brilho artístico ainda)
+      const colorPalette = [0xffffff, 0xaaddff, 0xfff5a8, 0x88ccff, 0xffcc88];
       const material = new THREE.PointsMaterial({
-        color: 0xffffff,
-        size: 0.05 + i * 0.02, // estrelas próximas levemente maiores
+        color: colorPalette[i % colorPalette.length],
+        size: 0.05 + i * 0.02,
         sizeAttenuation: true,
         transparent: true,
         opacity: 0.9,
@@ -101,6 +140,19 @@ export class MainScene {
 
             positions.setXYZ(i, x, y, z);
           }
+
+          // brilho pulsante (flicker)
+          this.layers.forEach(layer => {
+            layer.children.forEach(obj => {
+                if (obj instanceof THREE.Points) {
+                    const mat = obj.material as THREE.PointsMaterial;
+                    const t = performance.now() * 0.001;
+                    const baseOpacity = 1 + 0.4 * Math.sin(t + obj.id);
+                    mat.opacity = baseOpacity;
+                }
+            });
+          });
+
           positions.needsUpdate = true;
         }
       });

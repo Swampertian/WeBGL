@@ -4,6 +4,10 @@ import { MainScene } from './main-scene';
 import { InputService } from '../services/input.service';
 import { input } from '@angular/core';
 
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+
 export class SceneManager {
   private mainScene: MainScene;
   private renderer: THREE.WebGLRenderer;
@@ -11,6 +15,10 @@ export class SceneManager {
   private camera: THREE.PerspectiveCamera;
   private animationFrameId?: number;
 
+  //Post-processing
+  private renderPass!: RenderPass;
+  private bloomPass!: UnrealBloomPass;
+  private composer!: EffectComposer;
   constructor(
     private container: HTMLElement,
     loaderService: LoaderService,
@@ -29,8 +37,22 @@ export class SceneManager {
       0.1,
       1000
     );
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+
     this.camera.position.z = 5;
     this.addBaseLighting();
+    this.renderPass = new RenderPass(this.scene, this.camera);
+    this.bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(this.container.clientWidth, this.container.clientHeight),
+      1.5, // intensidade
+      0.4, // radius
+      0.85 // threshold
+    );
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.bloomPass);
     this.renderer.setClearColor(0x000000);
     window.addEventListener('resize', () => this.onResize());
   }
@@ -70,7 +92,7 @@ export class SceneManager {
   private render() {
     const delta = 0.016;
     this.mainScene.update(delta);
-    this.renderer.render(this.scene, this.camera);
+    this.composer.render();
   }
 
   public getScene() {
