@@ -1,26 +1,29 @@
 import * as THREE from 'three';
 import { InputService, MousePosition } from '../services/input.service';
 
+
+
 export class MainScene {
   private scene: THREE.Scene;
   private layers: THREE.Group[] = [];
   private mousePos: MousePosition = { x: 0, y: 0 };
-
+  private nebula?: { mesh: THREE.Mesh; material: THREE.ShaderMaterial };
   constructor(scene: THREE.Scene, private input: InputService) {
     this.scene = scene;
     this.createLayers();
     this.createSuns();
     this.listenToMouse();
   }
-
   private listenToMouse() {
     this.input.mouse$.subscribe((pos) => {
       this.mousePos = pos;
     });
   }
+
+
   private createSuns() {
-    const sunCount = 1; // número de sóis
-    const spread = 50;  // dispersão no espaço
+    const sunCount = 1; 
+    const spread = 50; 
 
     for (let i = 0; i < sunCount; i++) {
         const size = 3;
